@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Màn hình LED Quyết tâm 2027</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="base.css">
+<style>
+html,body{height:100%;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;object-fit:contain}
+#bar{position:fixed;top:10px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;transition:opacity .4s}
+#bar.off{opacity:0;pointer-events:none}body.idle{cursor:none}
+kbd{font:inherit;font-weight:700;color:var(--lb);margin-right:7px}
+</style></head><body>
+<canvas id="c" width="1920" height="1080" role="img" aria-label="Màn hình LED hiển thị người check-in và lựa chọn 100% hoặc 120%"></canvas>
+<div id="bar"></div>
+<div id="login" hidden><div><h1>Màn hình LED</h1><p>Đăng nhập bằng tài khoản Google đã được cấp quyền cho màn LED.</p><button class="go" id="loginBtn">Đăng nhập Google</button><p id="loginMsg" role="status"></p></div></div>
+<script src="config.js"></script><script src="common.js"></script><script src="vendor/qrcode.js"></script>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script>
+<script src="staff.js"></script><script src="led.js"></script>
+<script>
+{
+const bar=document.getElementById('bar');
+const full=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().then(()=>navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['Escape'])).catch(()=>{})}catch(e){}};
+const MC=[['Q',()=>LED.big?'Thu nhỏ mã QR':'Phóng to mã QR',()=>LED.toggleQR(),()=>LED.fin],['Enter',()=>'Chạy màn kết',()=>LED.end(),()=>LED.fin],['Esc',()=>'Thoát màn kết',()=>LED.stop(),()=>!LED.fin],['M',()=>LED.mute?'Bật âm thanh':'Tắt âm thanh',()=>LED.sound()],['F',()=>document.fullscreenElement?'Thoát toàn màn hình':'Toàn màn hình',full]];
+if(LED.demo)MC.push(['',()=>'Chạy lại bản mẫu',()=>LED.demo()]);
+const list=MC.map(m=>{const b=document.createElement('button'),k=document.createElement('kbd'),s=document.createElement('span');b.className='btn';k.textContent=m[0];b.append(k,s);b.onclick=()=>{m[2]();b.blur();ui()};bar.append(b);return[b,s,m]});
+const ui=()=>{for(const[b,s,m]of list){s.textContent=m[1]();b.disabled=!!(m[3]&&m[3]())}};ui();document.addEventListener('fullscreenchange',ui);
+let hide;const show=()=>{bar.classList.remove('off');document.body.classList.remove('idle');clearTimeout(hide);hide=setTimeout(()=>{bar.classList.add('off');document.body.classList.add('idle')},3500)};
+addEventListener('pointermove',show);addEventListener('pointerdown',show);show();
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!document.getElementById('login').hidden)return;if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
+  const k=e.key.toLowerCase();if(k==='enter')LED.end();else if(k==='escape'){if(LED.fin)LED.stop();else if(document.fullscreenElement)document.exitFullscreen()}else if(k==='q'){if(!LED.fin)LED.toggleQR()}else if(k==='m')LED.sound();else if(k==='f')full();else return;ui()});
+const awake=()=>{if(!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})};awake();document.addEventListener('visibilitychange',awake);
+}
+</script></body></html>

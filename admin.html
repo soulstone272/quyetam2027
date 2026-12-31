@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Quản trị Quyết tâm 2027</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="base.css">
+<style>
+main{max-width:1100px;margin:auto;padding:20px 16px 60px}
+h1{margin:0;font-size:32px;line-height:1.1}h2{margin:36px 0 8px;font-size:21px}p{margin:0 0 12px;max-width:70ch;color:#cfe0ff}
+a{color:var(--lb)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}.row>label{flex:1 1 180px;margin:0}.row input,.row select{min-height:44px}
+#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 20px;margin:20px 0}#sum b{display:block;font-size:44px;line-height:1.1}
+textarea{min-height:150px;resize:vertical;margin-bottom:10px}.danger{border-color:#ff8a8a;color:#ffc4c4}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px 8px 0;text-align:left;border-bottom:1px solid #1a2f5c}th{color:var(--lb);font-weight:600}td .btn{min-height:44px;padding:4px 12px}
+.st{min-height:24px;font-weight:600;color:var(--or)}#chk{padding:0;list-style:none}#chk li{padding:4px 0}
+</style></head><body>
+<main hidden id="app">
+<div class="row" style="justify-content:space-between;align-items:center"><h1>Quản trị</h1><div class="row" style="margin:0"><a href="led" target="_blank" rel="noopener">Mở màn LED</a><a href="./" target="_blank" rel="noopener">Mở trang check-in</a><button class="btn" id="out">Đăng xuất</button></div></div>
+<div id="sum"></div>
+<h2>Danh sách khách</h2>
+<p>Dán từ Excel hoặc Google Sheet, mỗi dòng một người: cột họ tên, rồi cột đơn vị. Người mở được trang check-in cũng đọc được danh sách này, vì trang dùng nó để gợi ý tên.</p>
+<label for="gl">Họ tên và đơn vị</label><textarea id="gl" spellcheck="false"></textarea>
+<div class="row"><button class="btn" id="gSave">Lưu danh sách</button><button class="btn" id="gFile">Chọn file CSV</button><input type="file" id="gf" accept=".csv,.txt,.tsv" hidden></div><p class="st" id="gMsg" role="status"></p>
+<h2>Cài đặt</h2>
+<div class="row"><label>Tổng số người (dùng khi không có danh sách)<input id="tot" type="number" min="1" max="2000"></label><button class="btn" id="tSave">Lưu tổng số</button><button class="btn" id="open"></button></div><p class="st" id="tMsg" role="status"></p>
+<h2>Kiểm tra trước sự kiện</h2>
+<p>Dữ liệu thử có nhãn riêng: LED ghi "Bản xem thử, dữ liệu mẫu" cho đến khi bạn xóa.</p>
+<div class="row"><button class="btn" id="check">Kiểm tra hệ thống</button><button class="btn" id="sim" data-gap="1000">60 khách thử trong 1 phút</button><button class="btn" id="sim2" data-gap="0">60 khách thử cùng lúc</button><button class="btn" id="wipeT">Xóa dữ liệu thử</button></div><ul id="chk"></ul><p class="st" id="sMsg" role="status"></p>
+<h2>Người đã check-in</h2>
+<form class="row" id="add"><label>Check-in hộ: họ tên<input id="an" maxlength="40"></label><label>Đơn vị<input id="au" maxlength="40"></label><label>Quyết tâm<select id="ak"><option value="0">Chưa chọn</option><option value="100">100%</option><option value="120">120%</option></select></label><button class="btn">Thêm</button></form><p class="st" id="aMsg" role="status"></p>
+<div class="row"><button class="btn" id="csv">Xuất kết quả (CSV, mở bằng Excel)</button></div>
+<div class="scroll"><table><thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Chọn</th><th>Giờ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<h2>Xóa dữ liệu sau sự kiện</h2>
+<p>Xóa vĩnh viễn toàn bộ người check-in, lựa chọn và danh sách khách. Hãy xuất kết quả trước.</p>
+<div class="row"><label>Gõ XOA để xác nhận<input id="cf" autocomplete="off"></label><button class="btn danger" id="wipe">Xóa toàn bộ dữ liệu</button></div><p class="st" id="wMsg" role="status"></p>
+</main>
+<div id="login"><div><h1>Quản trị</h1><p>Đăng nhập bằng tài khoản Google đã được cấp quyền quản trị.</p><button class="go" id="loginBtn">Đăng nhập Google</button><p id="loginMsg" role="status"></p></div></div>
+<script src="config.js"></script><script src="common.js"></script>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script>
+<script src="staff.js"></script><script src="admin.js"></script>
+</body></html>
