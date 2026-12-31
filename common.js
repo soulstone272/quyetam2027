@@ -17,19 +17,19 @@ function firebaseConfig() {
   return _cfg = _cfg || (async () => {
     if (CFG.firebase && CFG.firebase.apiKey) return CFG.firebase;
     const r = await fetch('/__/firebase/init.json', { cache: 'no-store' });
-    if (!r.ok) throw Error('Chưa điền cấu hình Firebase trong file config.js.');
+    if (!r.ok) throw Error('Chưa có cấu hình Firebase. Hãy tạo ứng dụng web trong dự án Firebase.');
     return r.json();
   })().catch(e => { _cfg = null; throw e });
 }
 
 /* Gọi thẳng Firestore qua REST để trang điện thoại nhẹ, mở nhanh khi mạng yếu */
 class Denied extends Error {}
-async function call(path, body, onRetry) {
+async function call(path, body, onRetry, query = '') {
   for (let i = 0; ; i++) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
     try {
       const c = await firebaseConfig(), host = LOCAL ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
-      const r = await fetch(`${host}/v1/projects/${c.projectId}/databases/(default)/documents${path}?key=${c.apiKey}`,
+      const r = await fetch(`${host}/v1/projects/${c.projectId}/databases/(default)/documents${path}?key=${c.apiKey}${query}`,
         { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store' });
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
@@ -46,38 +46,38 @@ async function call(path, body, onRetry) {
 const plain = v => 'integerValue' in v ? +v.integerValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(plain) : 'mapValue' in v ? fields(v.mapValue.fields) : 'booleanValue' in v ? v.booleanValue : v.stringValue ?? v.timestampValue ?? null;
 const fields = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, plain(v)]));
 
+const toHub = d => ({ id: d.name.split('/').pop(), ...fields(d.fields) });
 const Api = {
-  async event(name) { const d = await call('/event/' + name); return d && fields(d.fields) },
-  async person(id, onRetry) { const d = await call('/people/' + id, null, onRetry); return d && { id, ...fields(d.fields) } },
-  async write(id, data, stamp, exists, onRetry) {
+  async config() { const d = await call('/event/config'); return d && fields(d.fields) },
+  async hub(id, onRetry) { const d = await call('/hubs/' + id, null, onRetry); return d && toHub(d) },
+  async hubs(onRetry) { const d = await call('/hubs', null, onRetry, '&pageSize=300'); return ((d && d.documents) || []).map(toHub).sort((a, b) => a.n - b.n) },
+  async update(id, data, stamp, onRetry) {
     const c = await firebaseConfig();
     await call(':commit', { writes: [{
-      update: { name: `projects/${c.projectId}/databases/(default)/documents/people/${id}`, fields: data },
-      ...(exists ? { updateMask: { fieldPaths: Object.keys(data) } } : {}),
+      update: { name: `projects/${c.projectId}/databases/(default)/documents/hubs/${id}`, fields: data },
+      updateMask: { fieldPaths: Object.keys(data) },
       updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }],
-      currentDocument: { exists }
+      currentDocument: { exists: true }
     }] }, onRetry);
   },
-  /* Gửi lại cùng id không tạo thêm người */
-  async checkin(id, name, unit, onRetry) {
-    name = clean(name); unit = clean(unit);
-    if (!name) throw Error('Bạn chưa nhập họ tên.');
-    try { await this.write(id, { name: { stringValue: name }, unit: { stringValue: unit }, k: { integerValue: '0' } }, 't1', false, onRetry) }
-    catch (e) {
-      if (!(e instanceof Denied)) throw e;
-      const old = await this.person(id, onRetry); if (old) return old;
-      const cfg = await this.event('config').catch(() => null);
-      throw Error(cfg && cfg.open === false ? 'Check-in đang đóng. Hãy hỏi ban tổ chức nhé.' : 'Chưa check-in được. Hãy tải lại trang và thử lại.');
-    }
-    return { id, name, unit, k: 0 };
+  /* Bật cờ check-in của một Hub. "by" là mã riêng của máy: gửi lại từ cùng máy vẫn được coi là thành công. */
+  async checkin(id, by, onRetry) {
+    let denied = false;
+    try { await this.update(id, { checkin: { booleanValue: true }, by: { stringValue: by } }, 't1', onRetry) }
+    catch (e) { if (!(e instanceof Denied)) throw e; denied = true }
+    const h = await this.hub(id, onRetry);
+    if (h && h.checkin && h.by === by) return h;
+    const e = Error(!h ? 'Tên này không còn trong danh sách. Hãy chọn lại.' : h.checkin ? `${h.name} đã được check-in trên máy khác. Hãy kiểm tra lại tên hoặc hỏi ban tổ chức.` : 'Chưa check-in được. Hãy bấm lại.');
+    if (denied && h && !h.checkin) { const c = await this.config().catch(() => null); if (c && c.open === false) e.message = 'Check-in đang đóng. Hãy hỏi ban tổ chức nhé.' }
+    e.reload = true; throw e;
   },
   /* Lựa chọn đầu tiên được giữ */
-  async choose(id, k, onRetry) {
-    try { await this.write(id, { k: { integerValue: String(k) } }, 't2', true, onRetry) }
+  async choose(id, by, k, onRetry) {
+    try { await this.update(id, { k: { integerValue: String(k) } }, 't2', onRetry) }
     catch (e) { if (!(e instanceof Denied)) throw e }
-    const now = await this.person(id, onRetry);
-    if (!now) { const e = Error('Không tìm thấy lượt check-in. Hãy nhập lại tên.'); e.gone = true; throw e }
-    if (!now.k) throw Error('Chưa lưu được lựa chọn. Hãy bấm lại.');
-    return now;
+    const h = await this.hub(id, onRetry);
+    if (!h || !h.checkin || h.by !== by) { const e = Error('Lượt check-in này đã được đặt lại. Hãy chọn lại tên.'); e.gone = e.reload = true; throw e }
+    if (!h.k) throw Error('Chưa lưu được lựa chọn. Hãy bấm lại.');
+    return h;
   }
 };

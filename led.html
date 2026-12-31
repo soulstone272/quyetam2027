@@ -10,10 +10,9 @@ kbd{font:inherit;font-weight:700;color:var(--lb);margin-right:7px}
 </style></head><body>
 <canvas id="c" width="1920" height="1080" role="img" aria-label="Màn hình LED hiển thị người check-in và lựa chọn 100% hoặc 120%"></canvas>
 <div id="bar"></div>
-<div id="login" hidden><div><h1>Màn hình LED</h1><p>Đăng nhập bằng tài khoản Google đã được cấp quyền cho màn LED.</p><button class="go" id="loginBtn">Đăng nhập Google</button><p id="loginMsg" role="status"></p></div></div>
 <script src="config.js"></script><script src="common.js"></script><script src="vendor/qrcode.js"></script>
-<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script>
-<script src="staff.js"></script><script src="led.js"></script>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-firestore-compat.js"></script>
+<script src="led.js"></script>
 <script>
 {
 const bar=document.getElementById('bar');
@@ -24,7 +23,7 @@ const list=MC.map(m=>{const b=document.createElement('button'),k=document.create
 const ui=()=>{for(const[b,s,m]of list){s.textContent=m[1]();b.disabled=!!(m[3]&&m[3]())}};ui();document.addEventListener('fullscreenchange',ui);
 let hide;const show=()=>{bar.classList.remove('off');document.body.classList.remove('idle');clearTimeout(hide);hide=setTimeout(()=>{bar.classList.add('off');document.body.classList.add('idle')},3500)};
 addEventListener('pointermove',show);addEventListener('pointerdown',show);show();
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!document.getElementById('login').hidden)return;if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
   const k=e.key.toLowerCase();if(k==='enter')LED.end();else if(k==='escape'){if(LED.fin)LED.stop();else if(document.fullscreenElement)document.exitFullscreen()}else if(k==='q'){if(!LED.fin)LED.toggleQR()}else if(k==='m')LED.sound();else if(k==='f')full();else return;ui()});
 const awake=()=>{if(!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})};awake();document.addEventListener('visibilitychange',awake);
 }

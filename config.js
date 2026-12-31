@@ -3,6 +3,8 @@ window.CFG = {
   text: {
     title: 'QUYẾT TÂM 2027',
     label100: 'CAM KẾT', label120: 'BỨT PHÁ',
+    who: 'người', // từ dùng để đếm trên LED
+    phonePick: 'Chọn khối, rồi chọn tên hoặc đơn vị của bạn.',
     scan: 'QUÉT MÃ ĐỂ CHECK-IN',
     under100: '100% cam kết', under120: '120% bứt phá',
     end1: 'CHUNG MỘT QUYẾT TÂM', end2: 'BỨT PHÁ',
@@ -20,9 +22,9 @@ window.CFG = {
   },
   // Chép ảnh logo (PNG nền trong) vào thư mục public rồi ghi tên file, ví dụ 'logo.png'
   logo: '',
-  // Tổng số người khi chưa có danh sách khách và chưa nhập ở trang quản trị
+  // Số ô trống trên LED khi chưa nhập danh sách
   total: 60,
-  // ====== DÁN CẤU HÌNH FIREBASE VÀO ĐÂY (giữa các dấu nháy) ======
+  // Cấu hình Firebase (không phải bí mật)
   firebase: {
     apiKey: 'AIzaSyBBk2HN8kxig_FoxwYaUranUWXttk790sU',
     authDomain: 'cam-ket-2027.firebaseapp.com',

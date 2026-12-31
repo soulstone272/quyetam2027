@@ -9,9 +9,12 @@ main{width:100%;max-width:460px;margin:auto;padding:24px 20px}
 h1{margin:0 0 6px;font-size:32px;line-height:1.1;font-weight:700;overflow-wrap:anywhere;text-wrap:balance}
 p{margin:0 0 18px;color:#cfe0ff;text-wrap:balance}
 input{margin-bottom:14px}
-#sug{margin:-14px 0 14px;border:1px solid #3d6bb8;border-top:0;background:#0a1530}
-#sug button{display:block;width:100%;min-height:46px;padding:6px 14px;text-align:left;background:none;border:0;border-top:1px solid #1a2f5c;line-height:1.2}
-#sug small{display:block;font-size:13px;color:var(--lb)}
+#list{margin:0 0 12px;border:1px solid #3d6bb8;background:#0a1530cc;max-height:46vh;max-height:46dvh;overflow-y:auto}
+#list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;text-align:left;background:none;border:0;border-bottom:1px solid #1a2f5c;font-weight:600;font-size:17px;line-height:1.2}
+#list span{overflow-wrap:anywhere}#list small{display:block;font-size:14px;font-weight:500;color:var(--lb)}#list em{flex:none;font-style:normal;font-size:14px;font-weight:500;color:#8dffe0}
+#list button[aria-pressed=true]{background:var(--lb);color:#030614}#list button[aria-pressed=true] small{color:#0c1838}
+#list .back{background:#122450;color:var(--lb)}#list i{flex:none;font-style:normal;font-size:14px;font-weight:500;color:var(--lb)}
+#list p{margin:0;padding:14px}
 .ch{display:block;width:100%;padding:20px 22px;margin-bottom:14px;border:0;text-align:left;color:#fff;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
 .ch:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 .ch b{display:block;font-size:64px;line-height:1}.ch span{font-weight:600;font-size:18px}
@@ -21,9 +24,9 @@ input{margin-bottom:14px}
 </style></head><body>
 <main>
 <img id="logo" alt="" hidden>
-<section id="form" hidden><h1 id="ft"></h1><p>Nhập tên để check-in.</p>
-<form id="fm" novalidate autocomplete="off"><label for="nm">Họ và tên</label><input id="nm" maxlength="40" enterkeyhint="done" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"><div id="sug" hidden></div>
-<label for="un">Đơn vị (không bắt buộc)</label><input id="un" maxlength="40" enterkeyhint="done"><button class="go" id="bIn">Check-in</button></form></section>
+<section id="form" hidden><h1 id="ft"></h1><p id="fp"></p>
+<label for="nm">Tìm nhanh theo tên</label><input id="nm" type="search" autocomplete="off" enterkeyhint="search">
+<div id="list" role="group" aria-label="Danh sách"></div><button class="go" id="bIn" disabled>Check-in</button></section>
 <section id="pick" hidden><h1 id="hi"></h1><p id="ask"></p>
 <button class="ch" id="c100"><b>100%</b><span id="t100"></span></button><button class="ch" id="c120"><b>120%</b><span id="t120"></span></button></section>
 <section id="done" hidden><svg viewBox="0 0 240 240" fill="none" aria-hidden="true"><circle cx="120" cy="120" r="84" stroke="#16264d" stroke-width="14"/><circle id="r1" cx="120" cy="120" r="84" stroke="rgb(var(--c100))" stroke-width="14" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/><circle id="r2" cx="120" cy="120" r="106" stroke="rgb(var(--c120))" stroke-width="12" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 120 120)"/><text id="rn" x="120" y="138" text-anchor="middle" fill="#fff" font-size="50" font-weight="700">0%</text></svg>
@@ -33,35 +36,51 @@ input{margin-bottom:14px}
 <script src="config.js"></script><script src="common.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),X=CFG.text,still=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='quyettam-checkin';
+const $=i=>document.getElementById(i),X=CFG.text,still=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='quyettam-hub',BY='quyettam-may';
 document.body.style.setProperty('--c100',CFG.color.c100.join());document.body.style.setProperty('--c120',CFG.color.c120.join());
-document.title='Check-in '+X.phoneTitle;$('ft').textContent=X.phoneTitle;$('ask').textContent=X.phoneAsk;$('t100').textContent=X.btn100;$('t120').textContent=X.btn120;$('dp').textContent=X.phoneDone;
+document.title='Check-in '+X.phoneTitle;$('ft').textContent=X.phoneTitle;$('fp').textContent=X.phonePick;$('ask').textContent=X.phoneAsk;$('t100').textContent=X.btn100;$('t120').textContent=X.btn120;$('dp').textContent=X.phoneDone;
 if(CFG.logo){$('logo').src=CFG.logo;$('logo').hidden=false}
-let mem=null;
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}},save=v=>{mem=v;try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){}};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+/* Mã riêng của máy này, tạo một lần: gửi lại hay tải lại trang vẫn nhận ra lượt của mình */
+const by=get(BY)||newId();put(BY,by);
+let me=get(KEY),busy=false,hubs=[],pick=null,raf=0,path=[];
 const msg=s=>{$('msg').textContent=s||''},step=s=>{for(const x of['form','pick','done'])$(x).hidden=x!==s;scrollTo(0,0)};
-let me=load(),busy=false,guests=[],raf=0;
-function lock(b){busy=b;for(const i of['bIn','c100','c120'])$(i).disabled=b;$('bIn').textContent=b?'Đang gửi…':'Check-in'}
 const retry=n=>msg(`Mạng chậm, đang gửi lại lần ${n}…`);
-async function send(f){if(busy)return;lock(true);msg('');try{const r=await f();msg('');show(r)}catch(e){if(e.gone){save(me={id:me.id});step('form')}msg(e.message)}finally{lock(false)}}
-function show(r){save(me={id:r.id,name:r.name,unit:r.unit,k:r.k});
-  if(!r.k){$('hi').textContent=`Chào ${r.name}!`;step('pick')}else{$('dh').textContent=r.k===120?X.btn120:X.btn100;step('done');ring(r.k)}}
+function lock(b){busy=b;$('c100').disabled=$('c120').disabled=b;$('bIn').disabled=b||!pick;const h=hubs.find(h=>h.id===pick);$('bIn').textContent=b?'Đang gửi…':h?'Check-in: '+h.name:'Check-in'}
+/* Cây cha con lấy từ cột nhóm, ví dụ "ĐVKD > SME > S&D Vùng 1A" */
+const segs=h=>String(h.unit||'').split('>').map(x=>x.trim()).filter(Boolean),under=(h,p)=>{const g=segs(h);return p.every((x,i)=>g[i]===x)};
+function open(p,push=true){path=p;pick=null;if(push)history.pushState({path:p},'');$('list').scrollTop=0;msg('');draw();lock(false)}
+addEventListener('popstate',e=>{if(!busy)open(e.state&&e.state.path||[],false)});
+function draw(){const v=norm($('nm').value),box=$('list'),top=box.scrollTop,kids=[],seen=new Set();
+  if(v)kids.push(...hubs.filter(h=>norm(h.name+' '+(h.unit||'')).includes(v)));
+  else for(const h of hubs){if(!under(h,path))continue;const g=segs(h)[path.length];if(!g)kids.push(h);else if(!seen.has(g)){seen.add(g);kids.push({group:g,all:hubs.filter(x=>under(x,[...path,g]))})}}
+  const a=kids,back=[];
+  if(!v&&path.length){const b=document.createElement('button');b.type='button';b.className='back';b.textContent='‹ '+path.join(' › ');b.setAttribute('aria-label','Quay lại, đang ở '+path.join(', '));b.onclick=()=>{if(!busy)open(path.slice(0,-1))};back.push(b)}
+  box.replaceChildren(...back,...a.map(h=>{const b=document.createElement('button'),s=document.createElement('span');b.type='button';
+    if(h.group){s.append(h.group);const i=document.createElement('i'),left=h.all.filter(x=>!x.checkin).length;i.textContent=left?`còn ${left} ›`:'Đã đủ ›';b.append(s,i);b.onclick=()=>{if(!busy)open([...path,h.group])};return b}
+    s.append(h.name);if(v&&h.unit){const u=document.createElement('small');u.textContent=h.unit;s.append(u)}b.append(s);
+    const mine=h.checkin&&h.by===by;if(h.checkin){const e=document.createElement('em');e.textContent=mine?'Máy này':'Đã check-in';b.append(e);b.disabled=!mine}
+    b.setAttribute('aria-pressed',h.id===pick);b.onclick=()=>{if(busy)return;msg('');pick=h.id;draw();lock(false)};return b}));
+  if(!a.length){const p=document.createElement('p');p.textContent=hubs.length?'Không tìm thấy tên này. Hãy hỏi ban tổ chức.':'Chưa có danh sách. Hãy chờ ban tổ chức nhập rồi tải lại trang.';box.append(p)}box.scrollTop=top}
+let at=0;
+async function load(){at=Date.now();hubs=await Api.hubs(n=>msg(`Mạng chậm, đang tải lại lần ${n}…`));if(pick&&!hubs.some(h=>h.id===pick&&(!h.checkin||h.by===by)))pick=null;draw();lock(busy)}
+function list(){me=null;put(KEY,null);path=[];step('form');draw();lock(false)}
+async function send(f){if(busy)return;lock(true);msg('');try{const h=await f();msg('');show(h)}catch(e){if(e.gone)list();const m=e.message;if(e.reload)await load().catch(()=>{});msg(m)}finally{lock(false)}}
+function show(h){put(KEY,me={id:h.id,name:h.name,k:h.k});
+  if(!h.k){$('hi').textContent=`Chào ${h.name}!`;step('pick')}else{$('dh').textContent=h.k===120?X.btn120:X.btn100;step('done');ring(h.k)}}
 function ring(k){cancelAnimationFrame(raf);const t0=performance.now(),D=still?1:k===120?2200:1600,f=t=>{const q=Math.min(1,Math.max(0,t-t0)/D),v=k*(1-(1-q)**3);$('r1').setAttribute('stroke-dasharray',`${Math.min(100,v)} 100`);$('r2').setAttribute('stroke-dasharray',`${Math.max(0,v-100)} 100`);$('r2').style.display=v>100?'':'none';$('rn').textContent=Math.round(v)+'%';if(q<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
-function sug(on=true){const v=norm($('nm').value),box=$('sug');box.textContent='';const a=on&&v?guests.filter(q=>norm(q.name).includes(v)).slice(0,4):[];
-  for(const q of a){const b=document.createElement('button'),s=document.createElement('small');b.type='button';b.textContent=q.name;s.textContent=q.unit||'';b.append(s);b.onclick=()=>{$('nm').value=q.name;$('un').value=q.unit||'';sug(false);$('bIn').focus()};box.append(b)}
-  box.hidden=!a.length;$('nm').setAttribute('aria-expanded',String(!!a.length))}
-$('nm').oninput=()=>{msg('');sug()};
-$('fm').onsubmit=e=>{e.preventDefault();if(busy)return;sug(false);const name=$('nm').value,unit=$('un').value;if(!clean(name)){msg('Bạn chưa nhập họ tên.');$('nm').focus();return}
-  if(!me)save(me={id:newId()}); /* giữ mã trước khi gửi: gửi lại hay tải lại trang đều không tạo thêm người */
-  document.activeElement&&document.activeElement.blur();send(()=>Api.checkin(me.id,name,unit,retry))};
-for(const k of[100,120])$('c'+k).onclick=()=>send(()=>Api.choose(me.id,k,retry));
+$('nm').oninput=draw;
+$('bIn').onclick=()=>{const id=pick;if(id)send(()=>Api.checkin(id,by,retry))};
+for(const k of[100,120])$('c'+k).onclick=()=>send(()=>Api.choose(me.id,by,k,retry));
+/* Mở lại trang sau một lúc thì cập nhật xem Hub nào đã check-in */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('form').hidden&&!busy&&Date.now()-at>20000)load().catch(()=>{})});
 (async()=>{
-  Api.event('guests').then(d=>{guests=d&&d.list||[];if(!$('form').hidden&&document.activeElement===$('nm'))sug()},()=>{});
-  if(!me){step('form');msg('');return}
-  if(me.name)show(me);else msg('Đang tải…');
-  try{const r=await Api.person(me.id,n=>msg(`Mạng chậm, đang tải lại lần ${n}…`));msg('');
-    if(!r){save(me={id:me.id});step('form')} /* giữ nguyên mã: lượt gửi cũ có đến muộn cũng không thành hai người */else if(!me.name||r.k!==me.k)show(r)}
-  catch(e){if(!me.name)step('form');msg(e.message)}
+  if(me)show(me);
+  try{
+    if(me){const h=await Api.hub(me.id,n=>msg(`Mạng chậm, đang tải lại lần ${n}…`));msg('');if(h&&h.checkin&&h.by===by){if(h.k!==me.k)show(h);return}list()}
+    await load();msg('');
+    const mine=hubs.find(h=>h.checkin&&h.by===by);if(mine)show(mine);else step('form');
+  }catch(e){if(!me)step('form');msg(e.message)}
 })();
 }
 </script></body></html>
